@@ -24,8 +24,8 @@ main{max-width:1500px;margin:auto;padding:24px 22px}.topline{display:flex;justif
 <div id="modalBack" class="modalback hidden"><div class="modal"><h2 id="modalTitle">Nova atividade</h2><div class="field"><label>Nome da atividade</label><input id="title" maxlength="80" placeholder="Ex.: Estudar edição"></div><div class="field"><label>Categoria</label><select id="category"><option value="Trabalho">Trabalho</option><option value="Estudo">Estudo</option><option value="Pessoal">Pessoal</option><option value="Saúde">Saúde</option><option value="Lazer">Lazer</option></select></div><div class="field"><label>Dia</label><input id="date" type="date"></div><div class="row"><div class="field" style="flex:1"><label>Início</label><input id="start" type="time" value="09:00"></div><div class="field" style="flex:1"><label>Fim</label><input id="end" type="time" value="10:00"></div></div><div class="field"><label>Repetição</label><select id="repeat"><option value="none">Não repetir</option><option value="weekly">Toda semana</option></select></div><div class="field"><label>Cor</label><select id="color"><option value="#8b7cf6">Roxo</option><option value="#45b7a0">Verde</option><option value="#e6a34a">Laranja</option><option value="#e16b91">Rosa</option><option value="#4d9be8">Azul</option></select></div><div class="modalfoot"><button id="deleteBtn" class="btn hidden">Excluir</button><div class="right"><button id="cancelBtn" class="btn">Cancelar</button><button id="saveBtn" class="btn primary">Salvar</button></div></div></div></div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const SUPABASE_URL='COLE_A_URL_DO_SUPABASE_AQUI';
-const SUPABASE_ANON_KEY='COLE_A_CHAVE_ANON_PUBLIC_AQUI';
+const SUPABASE_URL='https://cslufxuizipajxjemhhk.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_z_NsJhM9ddZqlqJUbTILiA_ouRdi073';
 const configured=SUPABASE_URL.startsWith('https://')&&!SUPABASE_ANON_KEY.startsWith('COLE_');
 const supabase=configured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=id=>document.getElementById(id);
