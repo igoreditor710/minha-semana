@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101116"><title>Minha Semana</title>
+<meta name="theme-color" content="#101116"><meta name="description" content="Organize sua rotina semanal com simplicidade."><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Minha Semana</title>
 <style>
 :root{color-scheme:dark;--bg:#0d0e13;--panel:#151720;--panel2:#1b1e29;--line:#292d3a;--muted:#9298aa;--text:#f4f5f8;--accent:#9b8cff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;color:inherit}.hidden{display:none!important}
@@ -60,4 +60,6 @@ $('authSubmit').onclick=async()=>{if(!configured)return;let email=$('email').val
 async function updateUser(){ $('userLabel').textContent=user?user.email:'';$('loginBtn').textContent=user?'Sair':'Entrar';$('loginBtn').onclick=async()=>{if(user){await supabase.auth.signOut();user=null;await load();render();updateUser()}else authView('login')}}
 if(configured){let {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;await load();render();updateUser()});await load();updateUser()}else localLoad();
 render();
-</script></body></html>
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Falha ao ativar suporte de instalação:",err)));}</script>
+</body></html>
