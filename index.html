@@ -62,5 +62,5 @@ async function updateUser(){ $('userLabel').textContent=user?user.email:'';$('lo
 if(configured){let {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;await load();render();updateUser()});await load();updateUser()}else localLoad();
 render();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Falha ao ativar suporte de instalação:",err)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(err=>console.warn("Falha ao ativar suporte de instalação:",err)));}</script>
 </body></html>
