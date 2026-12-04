@@ -17,7 +17,7 @@ main{max-width:1500px;margin:auto;padding:24px 22px}.topline{display:flex;justif
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">M</div>Minha Semana</div><div class="header-actions"><span id="userLabel" class="muted"></span><button id="loginBtn" class="btn">Entrar</button><button id="newBtn" class="btn primary">＋ Atividade</button></div></header>
+<header><div class="brand"><div class="logo">M</div>Minha Semana</div><div class="header-actions"><span id="userLabel" class="muted"></span><button id="notifyBtn" class="btn">🔔 Ativar avisos</button><button id="loginBtn" class="btn">Entrar</button><button id="newBtn" class="btn primary">＋ Atividade</button></div></header>
 <section id="authView" class="auth hidden"><div class="authbox"><h1 id="authTitle">Entre na sua conta</h1><p id="authDesc">Acesse sua rotina de qualquer dispositivo.</p><input id="email" type="email" placeholder="Seu e-mail"><input id="password" type="password" placeholder="Senha (mínimo 6 caracteres)"><button id="authSubmit" class="btn primary">Entrar</button><button id="authSwitch" class="btn">Criar uma conta</button><p id="authMsg"></p><button id="backBtn" class="btn">Voltar ao calendário</button></div></section>
 <main id="appView"><div class="topline"><div class="heading"><h1>Sua semana, organizada.</h1><p>Planeje seus horários e acompanhe sua rotina.</p></div><div class="weeknav"><button id="prev" class="btn">‹</button><strong id="weekLabel"></strong><button id="next" class="btn">›</button><button id="today" class="btn">Hoje</button></div></div>
 <div id="modeNotice" class="notice hidden"></div><div class="calendar"><div id="dayHeaders" class="days"></div><div id="timeGrid" class="timegrid"></div></div><div class="mobiletip">Deslize horizontalmente se precisar ampliar a visualização. Toque em uma atividade para editar.</div></main>
@@ -26,6 +26,7 @@ main{max-width:1500px;margin:auto;padding:24px 22px}.topline{display:flex;justif
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL='https://cslufxuizipajxjemhhk.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_z_NsJhM9ddZqlqJUbTILiA_ouRdi073';
+const VAPID_PUBLIC_KEY='BPtGhq1Rmv8p9pYnHUVUBTSOZ4Dhp2RtG-y4gGIDC0qHQB3jpQMb5XABgDuWWSiZOzPAxnjYgRA_uc5uXFVsot8';
 const configured=SUPABASE_URL.startsWith('https://')&&!SUPABASE_ANON_KEY.startsWith('COLE_');
 const supabase=configured?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=id=>document.getElementById(id);
@@ -58,7 +59,26 @@ $('prev').onclick=()=>{weekStart=addDays(weekStart,-7);render()};$('next').oncli
 function authView(mode){authMode=mode;$('authTitle').textContent=mode==='login'?'Entre na sua conta':'Crie sua conta';$('authSubmit').textContent=mode==='login'?'Entrar':'Criar conta';$('authSwitch').textContent=mode==='login'?'Criar uma conta':'Já tenho uma conta';$('authDesc').textContent='Acesse sua rotina de qualquer dispositivo.';$('authMsg').textContent='';$('authView').classList.remove('hidden');$('appView').classList.add('hidden')}
 $('loginBtn').onclick=()=>{if(!configured){alert('A conexão com Supabase ainda não foi configurada.');return}authView('login')};$('backBtn').onclick=()=>{$('authView').classList.add('hidden');$('appView').classList.remove('hidden')};$('authSwitch').onclick=()=>authView(authMode==='login'?'signup':'login');
 $('authSubmit').onclick=async()=>{if(!configured)return;let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6){$('authMsg').textContent='Informe um e-mail e uma senha com pelo menos 6 caracteres.';return}let result=authMode==='login'?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password});$('authMsg').textContent=result.error?result.error.message:(authMode==='signup'?'Conta criada! Verifique seu e-mail se a confirmação estiver ativada.':'Login realizado.');if(!result.error&&result.data.session){user=result.data.user;$('authView').classList.add('hidden');$('appView').classList.remove('hidden');await load();render();updateUser()}}
-async function updateUser(){ $('userLabel').textContent=user?user.email:'';$('loginBtn').textContent=user?'Sair':'Entrar';$('loginBtn').onclick=async()=>{if(user){await supabase.auth.signOut();user=null;await load();render();updateUser()}else authView('login')}}
+function urlBase64ToUint8Array(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function enableNotifications(){
+ if(!user){alert('Entre na sua conta primeiro para ativar os avisos.');return}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){alert('Este navegador não oferece suporte a notificações push. Abra o app pelo Chrome e adicione à tela inicial.');return}
+ const permission=await Notification.requestPermission();
+ if(permission!=='granted'){alert('Permissão de notificação não concedida. Ative nas configurações do Android e tente novamente.');return}
+ try{
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Fortaleza';
+  const payload={user_id:user.id,subscription:sub.toJSON(),endpoint:sub.endpoint,timezone};
+  const {error}=await supabase.from('push_subscriptions').upsert(payload,{onConflict:'user_id,endpoint'});
+  if(error)throw error;
+  $('notifyBtn').textContent='🔔 Avisos ativados';
+  alert('Pronto! Você receberá um aviso 10 minutos antes das atividades. O som será o padrão de notificações do Android.');
+ }catch(e){console.error(e);alert('Não foi possível ativar os avisos: '+(e.message||'erro inesperado'))}
+}
+$('notifyBtn').onclick=enableNotifications;
+async function updateUser(){ $('userLabel').textContent=user?user.email:'';$('notifyBtn').disabled=!user;$('notifyBtn').style.opacity=user?'1':'.55';$('loginBtn').textContent=user?'Sair':'Entrar';$('loginBtn').onclick=async()=>{if(user){await supabase.auth.signOut();user=null;await load();render();updateUser()}else authView('login')}}
 if(configured){let {data}=await supabase.auth.getSession();user=data.session?.user||null;supabase.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;await load();render();updateUser()});await load();updateUser()}else localLoad();
 render();
 </script>
